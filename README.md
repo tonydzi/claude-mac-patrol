@@ -1,5 +1,66 @@
 # claude-mac-patrol
 
+A small cleanup script that closes forgotten, half-dead AI agent sessions so your Mac stops crawling.
+
+**Who it's for:** anyone who leaves Claude Code (or another agent CLI) running for days.
+**What you get:** one Python file that finds stuck agent processes and closes them. On one laptop it took the load from 233 to 27.7 without a reboot. Standard library only, no network.
+
+## Quick start
+1. Install Python 3. Nothing else is needed.
+2. Clone it: `git clone https://github.com/tonydzi/claude-mac-patrol` and open the folder.
+3. Look first, change nothing: `python3 mac_patrol.py --dry-run`
+
+**Done when:** it prints what it would close, and nothing was closed. Read the list. If it looks right, run `python3 mac_patrol.py --install` for a 30-minute schedule.
+
+> Want an AI agent to do it for you? Paste this to Claude Code / Codex / Cursor:
+> "Read the 'For AI agents' section of https://github.com/tonydzi/claude-mac-patrol and set it up for me."
+
+## For AI agents
+
+### Preconditions
+- Python 3 (checked with 3.12). macOS is the target. Linux works (cron). Windows parses and schedules but cannot measure CPU deltas.
+- No account, key or network.
+- Ask the human: whether they want a schedule installed at all, and which of their own long-running background programs must never be killed (they go into the allowlist).
+
+### Install
+```
+git clone https://github.com/tonydzi/claude-mac-patrol
+cd claude-mac-patrol
+python3 mac_patrol.py --dry-run
+```
+Only after the human has read the `--dry-run` list and agreed:
+```
+python3 mac_patrol.py --install
+```
+`--install` creates a 30-minute schedule (launchd on macOS, cron on Linux, Task Scheduler task "Mac Patrol" on Windows), then runs one preview. The scheduled runs act for real.
+Optional: copy `SKILL.md` into the agent's skills folder as `mac-patrol/SKILL.md` (ask the human where that folder is).
+
+### Configure
+- `mac_patrol_allow.txt` next to the script: copy `mac_patrol_allow.example.txt` and edit. Lines are launchd labels (`launchd:<label>`), systemd units, or command-line substrings. Ask the human for the entries; their own daemons look like orphans (parent PID 1).
+- Optional env var `MAC_PATROL_ALARM_CMD`: a command that receives findings as one line (for example a notification command). Ask the human.
+
+### Verify
+```
+python3 test_mac_patrol.py
+python3 mac_patrol.py --verify
+```
+Expected: the first ends with `58/58 passed`, exit 0 (real run 2026-11-13: yes). The second prints `schedule=True state_fresh=True` and exits 0 only after `--install`; otherwise it exits 2.
+
+### Uninstall / rollback
+- macOS: `launchctl unload ~/Library/LaunchAgents/com.paloaltoresearchlab.mac-patrol.plist`, then delete that plist.
+- Linux: `crontab -e` and delete the line ending with `# mac-patrol`.
+- Windows: `schtasks /Delete /TN "Mac Patrol" /F`.
+- Then delete the cloned folder (it holds the state file `_mac_patrol_state_*.json` and a log). Closed sessions are not lost: they can be resumed from their transcripts.
+
+### Rules for the agent
+- Only ever run `python3 mac_patrol.py --dry-run`. The script has no `--help` and ignores unknown flags, so `python3 mac_patrol.py --help` runs a real sweep once a state file exists. Verified the hard way on 2026-11-13: it closed 13 sessions.
+- The test suite writes the state file as a side effect. After running tests, a bare `python3 mac_patrol.py` is a live run, not a preview.
+- Never use `--force-first` without the human's explicit yes.
+- Never run `sudo` lines the script prints; show them to the human.
+- Never kill processes by hand outside what the script reports. Never touch `WindowServer`, `kernel_task`, `launchd` or `loginwindow`.
+
+## Details
+
 **Your Mac is not old. It is holding thirty half-dead agent sessions.**
 
 If you leave Claude Code (or any agent CLI) running for days, your machine slowly turns to
