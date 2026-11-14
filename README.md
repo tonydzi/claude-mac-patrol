@@ -10,7 +10,7 @@ A small cleanup script that closes forgotten, half-dead AI agent sessions so you
 2. Clone it: `git clone https://github.com/tonydzi/claude-mac-patrol` and open the folder.
 3. Look first, change nothing: `python3 mac_patrol.py --dry-run`
 
-**Done when:** it prints what it would close, and nothing was closed. Read the list. If it looks right, run `python3 mac_patrol.py --install` for a 30-minute schedule.
+**Done when:** it prints either one line starting `PATROL [preview]` listing what it would close, or `clean: N procs`, and nothing was closed. Read the list. If it looks right, run `python3 mac_patrol.py --install` for a 30-minute schedule. Note that the preview leaves a small state file next to the script; after that, running the script without `--dry-run` is a real sweep. On Windows type `python` instead of `python3`.
 
 > Want an AI agent to do it for you? Paste this to Claude Code / Codex / Cursor:
 > "Read the 'For AI agents' section of https://github.com/tonydzi/claude-mac-patrol and set it up for me."
@@ -53,7 +53,7 @@ Expected: the first ends with `58/58 passed`, exit 0 (real run 2026-11-13: yes).
 - Then delete the cloned folder (it holds the state file `_mac_patrol_state_*.json` and a log). Closed sessions are not lost: they can be resumed from their transcripts.
 
 ### Rules for the agent
-- Only ever run `python3 mac_patrol.py --dry-run`. The script has no `--help` and ignores unknown flags, so `python3 mac_patrol.py --help` runs a real sweep once a state file exists. Verified the hard way on 2026-11-13: it closed 13 sessions.
+- Only ever run `python3 mac_patrol.py --dry-run`. A dry run exits 0 when clean and 1 when it found something; that is a finding, not an error. A dry run also writes the state file, so every run after the first one without `--dry-run` is live. The script has no `--help` and ignores unknown flags, so `python3 mac_patrol.py --help` runs a real sweep once a state file exists. Verified the hard way on 2026-11-13: it closed 13 sessions.
 - The test suite writes the state file as a side effect. After running tests, a bare `python3 mac_patrol.py` is a live run, not a preview.
 - Never use `--force-first` without the human's explicit yes.
 - Never run `sudo` lines the script prints; show them to the human.
